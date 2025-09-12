@@ -71,7 +71,7 @@ def nothing(val):
     pass
 
 
-cap = cv2.VideoCapture(0)
+cap = cv2.VideoCapture(1)
 cv2.namedWindow("ws")
 cv2.createTrackbar("Threshold", "ws", 0, 255, nothing)
 
@@ -89,7 +89,7 @@ while True:
 
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     gray = cv2.medianBlur(gray, 5)
-    _, bry = cv2.threshold(gray, thresh_value, 255, cv2.THRESH_BINARY_INV)
+    _, bry = cv2.threshold(gray, 100, 255, cv2.THRESH_BINARY_INV)
 
 
     ctrf = frame
@@ -116,7 +116,7 @@ while True:
             cv2.drawContours(ctrf, [ctr], -1, (0,255,0), 2)
 
     
-    # cv2.imshow("Edges", edges)
+    cv2.imshow("Edges", edges)
     # cv2.imshow("gray", gray)
     # cv2.imshow("bry", bry)
 
