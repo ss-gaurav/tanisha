@@ -32,8 +32,6 @@ def softmax(z):
     exp_z = np.exp(z)
     return exp_z / np.sum(exp_z, axis=1, keepdims=True)
 
-    return nz
-
 def forward_pass(X, W, b):
     return softmax(X@W + b)
 
@@ -42,8 +40,7 @@ def loss_function(z, y_train):
     summ = 0
     for i in range(0,m):
         y_hat = z[i, y_train[i]]        #basically z is the softmax probability of the whole batch, so z = m x 10
-        summ += math.log(y_hat)
-
+        summ += math.log(y_hat + 1e-15)
     L = -summ/m
     return L
 
@@ -60,12 +57,12 @@ def backward_pass(X, y_train, z):
     
     return grad_W, grad_b
 
-def update_parameters(W, b, grad_W, grad_b, lr=0.1):
+def update_parameters(W, b, grad_W, grad_b, lr=0.01):
     W -= lr * grad_W
     b -= lr * grad_b
     return W, b
 
-def train(X_train, y_train, lr=0.1, epochs=10, batch_size=64):
+def train(X_train, y_train, lr=0.01, epochs=10, batch_size=64):
     n_features = X_train.shape[1]
     n_classes = 10
 
@@ -73,11 +70,14 @@ def train(X_train, y_train, lr=0.1, epochs=10, batch_size=64):
     W = 0.01 * np.random.randn(n_features, n_classes)
     b = np.zeros((1, n_classes))
 
-    for epoch in range(epochs):
+    for epoch in range(epochs):  # <-- this defines "epoch"
         # shuffle the training data
         indices = np.arange(X_train.shape[0])
         np.random.shuffle(indices)
         X_train, y_train = X_train[indices], y_train[indices]
+
+        # for averaging loss over epoch
+        epoch_loss = 0
 
         # mini-batch training
         for i in range(0, X_train.shape[0], batch_size):
@@ -87,8 +87,9 @@ def train(X_train, y_train, lr=0.1, epochs=10, batch_size=64):
             # forward pass
             z = forward_pass(X_batch, W, b)
 
-            # loss (optional, for monitoring)
-            loss = loss_function(z, y_batch)
+            # compute batch loss and add to epoch loss
+            batch_loss = loss_function(z, y_batch)
+            epoch_loss += batch_loss * X_batch.shape[0]  # weight by batch size
 
             # backward pass
             grad_W, grad_b = backward_pass(X_batch, y_batch, z)
@@ -96,7 +97,9 @@ def train(X_train, y_train, lr=0.1, epochs=10, batch_size=64):
             # update parameters
             W, b = update_parameters(W, b, grad_W, grad_b, lr)
 
-        print(f"Epoch {epoch+1}, Loss: {loss:.4f}")
+        # average loss over all samples
+        epoch_loss /= X_train.shape[0]
+        print(f"Epoch {epoch+1}, Loss: {epoch_loss:.4f}")
 
     return W, b
 
@@ -106,12 +109,10 @@ def predict(X, W, b):
 
 def main():
     # Hyperparameters
-    lr = 0.1
+    lr = 0.01
     epochs = 10
     batch_size = 64
-
-    global W, b  # use the weights you already initialized
-
+    
     # ---- Step 1: Train the model ----
     W, b = train(X_train, y_train, lr=lr, epochs=epochs, batch_size=batch_size)
 
@@ -132,11 +133,7 @@ X_test, test_files = load_test_images("/Users/tanisha/Downloads/archive-2/testSe
 X_train = X_train/255.0
 X_test = X_test/255.0
 
-# initialise
-np.random.seed(42)          #this is for reproducibility - same number sequence will be generated each time. (42 is just a popular choice).
-#basically any integer would mean the random sequence starts from that number. because random sequences are not random!! 
-W = 0.01 * np.random.randn(784, 10)
-b = np.zeros((1,10))
+
 if __name__ == "__main__":
     main()
 
